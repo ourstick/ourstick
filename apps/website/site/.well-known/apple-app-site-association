@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["HHL7R3Q3XB.com.ourstick.OurStick"],
+        "components": [{ "/": "/s/*", "comment": "A sharing link opens the iPhone app (ADR 0027, decision 6)." }]
+      }
+    ]
+  }
+}

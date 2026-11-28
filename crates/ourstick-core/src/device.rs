@@ -90,19 +90,26 @@ fn data_dir_from(
     Ok(PathBuf::from(home).join(".local/share/ourstick"))
 }
 
+/// The database's file in the data folder.
+const DATABASE: &str = "state.sqlite";
+
 /// Creates the data folder (private to the user) if needed and opens the
 /// database in it.
 pub fn open_store(data_dir: &Path) -> Result<Arc<dyn Store>, DeviceError> {
     create_private_dir(data_dir)?;
-    Ok(Arc::new(SqliteStore::open(data_dir.join("state.sqlite"))?))
+    Ok(Arc::new(SqliteStore::open(data_dir.join(DATABASE))?))
 }
 
 /// Where this system keeps secrets by default: the Secret Service on Linux,
 /// the keychain on macOS, the Credential Manager on Windows, the Keystore on
-/// Android; `None` where OurStick has no keyring backend yet.
+/// Android, the app's own keychain on an iPhone (the data protection
+/// keychain, as on a Mac since ADR 0021); `None` where OurStick has no
+/// keyring backend yet.
 pub fn system_keyring_backend() -> Option<SecretBackend> {
     if cfg!(target_os = "android") {
         Some(SecretBackend::AndroidKeystore)
+    } else if cfg!(target_os = "ios") {
+        Some(SecretBackend::ProtectedKeychain)
     } else if cfg!(target_os = "linux") {
         Some(SecretBackend::SecretService)
     } else if cfg!(target_os = "macos") {
@@ -124,16 +131,31 @@ pub fn open_system_keyring() -> Result<Box<dyn SecretStore>, DeviceError> {
     return Ok(Box::new(crate::secrets::KeyringStore::credential_manager()?));
     #[cfg(target_os = "android")]
     return Ok(Box::new(crate::secrets::KeyringStore::android_keystore()?));
+    #[cfg(target_os = "ios")]
+    return Ok(Box::new(crate::secrets::KeyringStore::protected_keychain()?));
     #[cfg(not(any(
         target_os = "linux",
         target_os = "macos",
         windows,
-        target_os = "android"
+        target_os = "android",
+        target_os = "ios"
     )))]
     Err(DeviceError::Secret(SecretError::Unavailable {
         store: "the system keyring".to_owned(),
         reason: "OurStick has no keyring backend for this system yet".to_owned(),
     }))
+}
+
+/// An iPhone's first start, with no database in `data_dir` (ADR 0027 §4,
+/// ADR 0029 §7): the keychain items an earlier install left (iOS keeps them
+/// after an uninstall) belong to no stick, and are deleted before any key
+/// is made; how many. Nothing is done when the database is there.
+#[cfg(target_os = "ios")]
+pub fn forget_keys_of_an_earlier_install(data_dir: &Path) -> Result<usize, DeviceError> {
+    if data_dir.join(DATABASE).exists() {
+        return Ok(0);
+    }
+    Ok(crate::secrets::KeyringStore::protected_keychain()?.forget_all()?)
 }
 
 /// Opens the system store `backend` names (ADR 0021, rule 2): a device's
@@ -148,7 +170,7 @@ pub fn open_keyring(backend: &SecretBackend) -> Result<Box<dyn SecretStore>, Dev
         }
         #[cfg(target_os = "macos")]
         SecretBackend::Keychain => Ok(Box::new(crate::secrets::KeyringStore::keychain()?)),
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         SecretBackend::ProtectedKeychain => {
             Ok(Box::new(crate::secrets::KeyringStore::protected_keychain()?))
         }
@@ -223,7 +245,7 @@ pub fn open_device(
     if secrets.get(&SecretName::NodeKey)?.is_some() {
         return Err(DeviceError::NodeKeyExists {
             store: secrets.describe(),
-            database: data_dir.join("state.sqlite"),
+            database: data_dir.join(DATABASE),
         });
     }
     store.create_device(&Device {

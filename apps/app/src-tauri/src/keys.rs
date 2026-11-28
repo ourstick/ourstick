@@ -72,8 +72,13 @@ fn for_a_new_device(macos: bool, with_profile: bool) -> Result<SecretBackend> {
 }
 
 /// Whether this app's bundle carries the provisioning profile that allows
-/// its keychain entitlements: `Contents/embedded.provisionprofile`.
+/// its keychain entitlements: `Contents/embedded.provisionprofile`. An
+/// iPhone app always can read its own keychain (the simulator, which signs
+/// nothing, too), so there it always does.
 fn carries_its_profile() -> bool {
+    if cfg!(target_os = "ios") {
+        return true;
+    }
     std::env::current_exe().ok().is_some_and(|exe| {
         exe.parent()
             .and_then(std::path::Path::parent)

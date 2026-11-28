@@ -20,7 +20,7 @@ mod login;
 #[cfg(target_os = "macos")]
 mod menu;
 mod new_version;
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 mod phone;
 mod pick;
 mod problems;
@@ -119,7 +119,7 @@ pub fn run() {
         }))
         .manage(receiving::scheme::Arrivals::default());
     // A sharing link opened from another app (ADR 0027, decision 6).
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     let builder = builder.plugin(phone::plugin());
     builder
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -180,7 +180,16 @@ pub fn run() {
                 }
             }
             #[cfg(target_os = "ios")]
-            app.manage(state::AppState::open(state::phone_data_dir(app.handle())?)?);
+            {
+                let data_dir = state::phone_data_dir(app.handle())?;
+                // Before the database is made: what an earlier install left
+                // in the keychain belongs to no stick (ADR 0027 §4).
+                let forgotten = ourstick_core::device::forget_keys_of_an_earlier_install(&data_dir)?;
+                if forgotten > 0 {
+                    tracing::info!(forgotten, "keys an earlier install left were deleted");
+                }
+                app.manage(state::AppState::open(data_dir)?);
+            }
             // What the user chooses to send is read through Android (ADR
             // 0029), once the window can call into it.
             #[cfg(target_os = "android")]
@@ -360,6 +369,14 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = &event {
                 arrival::opened(app, urls);
+            }
+            // iOS: a sharing link opened from another app, as a Universal
+            // Link (ADR 0027, decision 6); never logged.
+            #[cfg(target_os = "ios")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                if let Some(url) = urls.first() {
+                    receiving::opened::arrived(app, url.as_str());
+                }
             }
             if let tauri::RunEvent::ExitRequested { api, .. } = &event {
                 // Quit is always confirmed (docs/gui-spec.md): from the Dock,

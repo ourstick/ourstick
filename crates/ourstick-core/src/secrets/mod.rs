@@ -12,7 +12,8 @@ mod key_file;
     target_os = "linux",
     target_os = "macos",
     windows,
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 ))]
 mod keyring;
 mod memory;
@@ -29,7 +30,8 @@ pub use key_file::{KeyFileParams, KeyFileStore};
     target_os = "linux",
     target_os = "macos",
     windows,
-    target_os = "android"
+    target_os = "android",
+    target_os = "ios"
 ))]
 pub use keyring::KeyringStore;
 pub use memory::MemorySecretStore;

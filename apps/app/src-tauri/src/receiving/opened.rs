@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 pub enum Opened {
     /// A whole sharing link, looked at once the user says so, as one found
     /// on the clipboard (any app can open one). Only a phone gets one.
-    #[cfg_attr(not(any(target_os = "android", test)), allow(dead_code))]
+    #[cfg_attr(not(any(mobile, test)), allow(dead_code))]
     Link { link: String },
     /// Nothing: the link is on the clipboard, if anywhere, and is looked at
     /// only once the user says so.
@@ -35,7 +35,7 @@ impl std::fmt::Debug for Opened {
 }
 
 /// Links opened closer than this to the last one are dropped.
-#[cfg(any(target_os = "android", test))]
+#[cfg(any(mobile, test))]
 const GAP: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// What opened Receive last and was not yet taken, and when a link last
@@ -43,15 +43,14 @@ const GAP: std::time::Duration = std::time::Duration::from_secs(3);
 #[derive(Default)]
 pub struct OpenedLink(
     Mutex<Option<Opened>>,
-    #[cfg_attr(not(any(target_os = "android", test)), allow(dead_code))]
-    Mutex<Option<std::time::Instant>>,
+    #[cfg_attr(not(any(mobile, test)), allow(dead_code))] Mutex<Option<std::time::Instant>>,
 );
 
 impl OpenedLink {
     /// Keeps `text` if it is a whole sharing link, and says whether it did.
     /// Anything else is dropped and changes nothing: any app can open one,
     /// and it must not wipe a link that waits for "Open it".
-    #[cfg(any(target_os = "android", test))]
+    #[cfg(any(mobile, test))]
     fn arrived(&self, text: &str) -> bool {
         let Some(link) = super::clipboard::link_in(text) else {
             tracing::warn!("an opened link is not a whole sharing link");
@@ -63,7 +62,7 @@ impl OpenedLink {
 
     /// [`Self::arrived`] at `now`, unless a link came less than [`GAP`]
     /// before: then dropped, and `false`. Only a whole link starts the gap.
-    #[cfg(any(target_os = "android", test))]
+    #[cfg(any(mobile, test))]
     fn arrived_at(&self, text: &str, now: std::time::Instant) -> bool {
         let mut last = self
             .1
@@ -111,7 +110,7 @@ impl OpenedLink {
 /// A link arrived: kept, and the window shows Receive ("link-opened"), where
 /// it waits for "Open it". Any app can open one: links closer together than
 /// a few seconds are dropped, so none can keep raising the window.
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 pub(crate) fn arrived<R: Runtime>(app: &AppHandle<R>, text: &str) {
     // Why it is dropped, if it is, is logged where that is decided.
     if !app

@@ -788,7 +788,7 @@ from the StickId (below), so SQLite needs no column for it. See
 | Windows                   | The user's Credential Manager, generic credentials kept on this computer only (`CRED_PERSIST_LOCAL_MACHINE`, never roaming with a domain profile, which would put the node key on a second computer). Not usable from an SSH session with key login: "ERROR_NO_SUCH_LOGON_SESSION" | v1 |
 | CLI without a keyring (SSH sessions, servers) | `--key-file <path>`: file encrypted with a passphrase (Argon2id + XChaCha20-Poly1305), mode 0600, chosen explicitly by the user on the device's first `share` and recorded in `device`; later runs open it and ask for the passphrase on the terminal (never from arguments or the environment). A device never switches between the two, since that would change its node key | v1 |
 | Android                   | The app's store in the Android Keystore (ADR 0027): the secrets are encrypted by a Keystore key of the app's own (hardware-backed where available) and kept in its private files; no user authentication, so a changed screen lock does not lose them | v1 |
-| iOS                       | Keychain, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (not synced to iCloud) | Later (Tauri) |
+| iOS                       | The app's data protection keychain (ADR 0027), in its default access group, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (never in iCloud or a backup) | v1 (in progress) |
 
 Who else can read them: on Linux (Secret Service) and Windows (Credential
 Manager) every program the same user runs can read every stick's keys, as
@@ -876,10 +876,11 @@ Rules on every platform:
   minute idle by default). `share` could keep the system awake while it serves
   (macOS power assertion, systemd-inhibit on Linux, `SetThreadExecutionState`
   on Windows); decide with the desktop app.
-- iOS keeps Keychain items after the app is uninstalled. On first start with an
-  empty database the app finds old keys. Deleting them automatically would kill
-  every ticket shared with them, so it must not happen silently. Options: offer
-  to restore those sticks, or ask the user. Decided with the iOS app.
+- iOS keeps Keychain items after the app is uninstalled. Decided (ADR 0027 §4,
+  ADR 0029 §7): a first start with no database deletes this app's items before
+  any key is made (`device::forget_keys_of_an_earlier_install`). Without the
+  database those keys belong to no stick, and the phone says before the first
+  Send that uninstalling ends the links it sent.
 - Zeroizing secrets in memory, done for the keys: `StickKey`, the cipher's
   derived keys, node keys (`IrohConfig`, `StickKeys`, `load_key`), the
   key-file key and its decrypted map, and every secret a `SecretStore` returns

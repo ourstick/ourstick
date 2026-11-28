@@ -1,6 +1,7 @@
 //! Secrets in the system keyring: the freedesktop Secret Service (GNOME
 //! Keyring, KWallet) over D-Bus on Linux, the login keychain on macOS, the
-//! user's Credential Manager on Windows, the Android Keystore on Android.
+//! user's Credential Manager on Windows, the Android Keystore on Android,
+//! the app's own keychain on an iPhone.
 //!
 //! Uses `keyring-core` with the platform's store chosen explicitly, so there
 //! is no default or mock store to fall back to. Items are stored with service
@@ -20,9 +21,10 @@ const SERVICE: &str = "ourstick";
 #[cfg(target_os = "macos")]
 pub const APP_ACCESS_GROUP: &str = "HHL7R3Q3XB.com.ourstick.OurStick";
 
-/// macOS's `errSecInteractionNotAllowed`: the keychain is locked (the user
-/// has not logged in since the Mac started). Its `Display` is a localized
-/// message; its `Debug` names the code (`Error { code: -25308, .. }`).
+/// Apple's `errSecInteractionNotAllowed`: the keychain is locked (the user
+/// has not logged in since the Mac started, or not unlocked the iPhone).
+/// Its `Display` is a localized message; its `Debug` names the code
+/// (`Error { code: -25308, .. }`).
 const KEYCHAIN_LOCKED: &str = "code: -25308,";
 
 /// macOS's `errSecUserCanceled`: the user chose Deny when macOS asked.
@@ -87,14 +89,30 @@ impl KeyringStore {
     pub fn protected_keychain() -> Result<Self, SecretError> {
         const NAME: &str = "the macOS data protection keychain";
         let config = HashMap::from([("access-group", APP_ACCESS_GROUP)]);
-        let store = apple_native_keyring_store::protected::Store::new_with_configuration(&config)
+        Self::protected(NAME, &config)
+    }
+
+    /// Opens the app's keychain on an iPhone (ADR 0027 §4): the same store
+    /// as the Mac's data protection keychain, in the app's default access
+    /// group (`<team>.com.ourstick.OurStick`, which the simulator, signing
+    /// nothing, does without). Readable once the phone has been unlocked
+    /// after it started, never in iCloud or a backup (`ThisDeviceOnly`).
+    #[cfg(target_os = "ios")]
+    pub fn protected_keychain() -> Result<Self, SecretError> {
+        Self::protected("the iPhone keychain", &HashMap::new())
+    }
+
+    /// The data protection keychain with `config`, named `name`.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    fn protected(name: &'static str, config: &HashMap<&str, &str>) -> Result<Self, SecretError> {
+        let store = apple_native_keyring_store::protected::Store::new_with_configuration(config)
             .map_err(|error| SecretError::Unavailable {
-            store: NAME.to_owned(),
-            reason: error.to_string(),
-        })?;
+                store: name.to_owned(),
+                reason: error.to_string(),
+            })?;
         Ok(Self {
             store,
-            name: NAME,
+            name,
             modifiers: &[("access-policy", "AfterFirstUnlockThisDeviceOnly")],
         })
     }
@@ -142,6 +160,25 @@ impl KeyringStore {
         })
     }
 
+    /// Deletes every secret of this app's in this store, and says how many
+    /// (ADR 0027 §4): an iPhone keeps an app's keychain items after it is
+    /// uninstalled, so a first start with no database finds those of an
+    /// earlier install, which belong to no stick any more.
+    #[cfg(target_os = "ios")]
+    pub fn forget_all(&self) -> Result<usize, SecretError> {
+        let found = self
+            .store
+            .search(&HashMap::from([("service", SERVICE)]))
+            .map_err(|error| to_secret_error(self.name, error))?;
+        for entry in &found {
+            match entry.delete_credential() {
+                Ok(()) | Err(KeyringError::NoEntry) => {}
+                Err(error) => return Err(to_secret_error(self.name, error)),
+            }
+        }
+        Ok(found.len())
+    }
+
     fn entry(&self, name: &SecretName) -> Result<keyring_core::Entry, SecretError> {
         let modifiers: HashMap<&str, &str> = self.modifiers.iter().copied().collect();
         self.store
@@ -169,7 +206,12 @@ fn to_secret_error(store: &str, error: KeyringError) -> SecretError {
         KeyringError::PlatformFailure(error) if format!("{error:?}").contains(KEYCHAIN_LOCKED) => {
             SecretError::AccessDenied {
                 store,
-                reason: "the keychain is locked until you log in".to_owned(),
+                reason: if cfg!(target_os = "ios") {
+                    "the keychain is locked until this phone is unlocked once"
+                } else {
+                    "the keychain is locked until you log in"
+                }
+                .to_owned(),
             }
         }
         KeyringError::PlatformFailure(error) if format!("{error:?}").contains(USER_CANCELED) => {
@@ -258,6 +300,8 @@ mod tests {
         let store = KeyringStore::credential_manager().expect("Credential Manager available");
         #[cfg(target_os = "android")]
         let store = KeyringStore::android_keystore().expect("Android Keystore available");
+        #[cfg(target_os = "ios")]
+        let store = KeyringStore::protected_keychain().expect("iPhone keychain available");
         check_secret_store(&store).unwrap();
 
         let name = SecretName::HealthCheck(*b"roundtrp");
@@ -269,6 +313,23 @@ mod tests {
         store.delete(&name).unwrap();
         assert_eq!(store.get(&name).unwrap(), None);
         store.delete(&name).unwrap();
+    }
+
+    /// An earlier install's items are all deleted, and counted.
+    /// Run on an iPhone or the simulator, with `--ignored keyring`.
+    #[cfg(target_os = "ios")]
+    #[test]
+    #[ignore = "needs the iPhone keychain"]
+    fn keyring_forgets_all_of_an_earlier_install() {
+        let store = KeyringStore::protected_keychain().expect("iPhone keychain available");
+        store.forget_all().unwrap();
+        let first = SecretName::HealthCheck(*b"forget-1");
+        let second = SecretName::HealthCheck(*b"forget-2");
+        store.put(&first, b"one").unwrap();
+        store.put(&second, b"two").unwrap();
+        assert_eq!(store.forget_all().unwrap(), 2);
+        assert_eq!(store.get(&first).unwrap(), None);
+        assert_eq!(store.get(&second).unwrap(), None);
     }
 
     /// As security-framework's error shows itself.

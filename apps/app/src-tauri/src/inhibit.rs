@@ -1,9 +1,9 @@
 //! Keeping the computer awake while someone downloads from the stick
 //! (docs/gui-spec.md, "Sleep"): a sleeping owner stops sharing mid-download.
 //! Linux asks logind, macOS runs `caffeinate`, Windows asks the kernel
-//! (`SetThreadExecutionState`, the app's only `unsafe`). Android keeps the
-//! screen on while a download runs (ADR 0027): it stops one once the phone
-//! is locked.
+//! (`SetThreadExecutionState`, the app's only `unsafe`). A phone keeps the
+//! screen on while a download runs (ADR 0027): Android stops one once the
+//! phone is locked, iOS once the app is not in front.
 
 use anyhow::Result;
 use tauri::AppHandle;
@@ -17,7 +17,7 @@ pub struct SleepGuard {
     /// Windows: dropping it ends the thread that holds the request.
     #[cfg(windows)]
     _release: std::sync::mpsc::Sender<()>,
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     _screen: crate::phone::ScreenOn<tauri::Wry>,
 }
 
@@ -84,19 +84,14 @@ impl SleepGuard {
         Ok(Self { _release: release })
     }
 
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     pub async fn acquire(app: &AppHandle) -> Result<Self> {
         Ok(Self {
             _screen: crate::phone::ScreenOn::hold(app)?,
         })
     }
 
-    #[cfg(not(any(
-        target_os = "linux",
-        target_os = "macos",
-        windows,
-        target_os = "android"
-    )))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows, mobile)))]
     pub async fn acquire(_app: &AppHandle) -> Result<Self> {
         anyhow::bail!("keeping the system awake is not done on this system yet")
     }

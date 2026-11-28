@@ -177,7 +177,7 @@
     </label>
     <button class="primary" type="submit" disabled={busy || chosen.length === 0 || !name.trim()}>Get the link</button>
   </form>
-  {#if chosen.length > 0 && !named}<p class="muted hint">Filled in from the first folder. You can change it.</p>{/if}
+  {#if chosen.length > 0 && !named}<p class="muted hint">Filled in from the first thing you chose. You can change it.</p>{/if}
   {#if busy}<p class="muted">Getting it ready…</p>{/if}
   {#if failure}<p class="error">{failure}</p>{/if}
 </section>

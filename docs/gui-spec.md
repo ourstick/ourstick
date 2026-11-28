@@ -103,7 +103,7 @@ version stays offered.
    (below). In blue under the list: "Nothing is copied: OurStick sends them
    from where they are. Leave them there. If you change a file, they get the
    change too." Then **Name, as others will see it** (1–60 characters),
-   filled in from the first thing chosen ("Filled in from the first folder.
+   filled in from the first thing chosen ("Filled in from the first thing you chose.
    You can change it."); a name another thing this computer sends has:
    "You already send something with this name. Choose another." `Get the
    link`.

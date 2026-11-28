@@ -1,7 +1,7 @@
 <script lang="ts">
   // Home (gui-spec, Home): Send and Receive, then what you send and what
   // you received, one row each with one sentence.
-  import { onPhone, type ReceivedEntry, type StickEntry } from "./api";
+  import { canSend, onPhone, type ReceivedEntry, type StickEntry } from "./api";
   import { receivedShort } from "./format";
 
   let {
@@ -42,13 +42,20 @@
   /** A phone's words: it sends from the phone, while OurStick is open
    * (ADR 0029). */
   const phone = onPhone();
+  /** An iPhone only receives, for now. */
+  const sends = canSend();
 </script>
 
 <section class="home">
   {#if empty}
     <div class="welcome">
       <h1>Welcome to OurStick</h1>
-      {#if phone}
+      {#if !sends}
+        <p>
+          Get photos, files and folders of any size that others send you, straight to this iPhone. No account. Only the
+          people who get the link can see them.
+        </p>
+      {:else if phone}
         <p>
           Send photos, files and folders of any size straight from this phone, and get what others send you. No
           account. Only the people who get the link can see them.
@@ -63,12 +70,14 @@
   {/if}
 
   <div class="verbs">
-    <button class="verb primary" onclick={onSend}>
-      <span class="arrow" aria-hidden="true">↑</span>
-      <span class="title">Send</span>
-      <span class="what">{phone ? "Choose photos, files or a folder, get a link to send." : "Choose folders, get a link to send."}</span>
-    </button>
-    <button class="verb" onclick={onReceive}>
+    {#if sends}
+      <button class="verb primary" onclick={onSend}>
+        <span class="arrow" aria-hidden="true">↑</span>
+        <span class="title">Send</span>
+        <span class="what">{phone ? "Choose photos, files or a folder, get a link to send." : "Choose folders, get a link to send."}</span>
+      </button>
+    {/if}
+    <button class="verb" class:primary={!sends} onclick={onReceive}>
       <span class="arrow" aria-hidden="true">↓</span>
       <span class="title">Receive</span>
       <span class="what">Someone sent you a link? Open it here.</span>

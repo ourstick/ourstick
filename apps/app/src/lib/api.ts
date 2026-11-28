@@ -10,6 +10,12 @@ export function onPhone(): boolean {
   return platform === "android" || platform === "ios";
 }
 
+/** On an iPhone OurStick only receives for now (ADR 0029 step 7): sending
+ * from one comes with its own steps. */
+export function canSend(): boolean {
+  return document.documentElement.dataset.platform !== "ios";
+}
+
 export interface AppState {
   platform: Platform;
   /** macOS: the Local Network step comes first (ADR 0020). */

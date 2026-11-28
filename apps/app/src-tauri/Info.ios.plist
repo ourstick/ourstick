@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged by Tauri into the iPhone app's Info.plist, after Info.plist
+     (ADR 0027): the question iOS asks before OurStick looks on the local
+     network, in the iPhone's words (decision 8), and what it receives shown
+     in the Files app under "On My iPhone › OurStick" (decision 3). -->
+<plist version="1.0">
+<dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>OurStick gets sticks directly from computers and phones on the same network. Without this, they come through a relay server, much more slowly.</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+</dict>
+</plist>

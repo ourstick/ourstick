@@ -51,6 +51,10 @@
     "android": {
       "minSdkVersion": 30
     },
+    "iOS": {
+      "developmentTeam": "HHL7R3Q3XB",
+      "minimumSystemVersion": "15.0"
+    },
     "linux": {
       "deb": {
         "files": {

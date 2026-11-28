@@ -79,13 +79,18 @@ export function receivedShort(entry: { state: string; done: number; total: numbe
   }
 }
 
-/** "Downloads › Holiday photos": the last two parts of a folder's path. */
+/** "Downloads › Holiday photos": the last two parts of a folder's path. An
+ * iPhone's received folders are in the app's Documents, which the Files app
+ * shows as "OurStick" (ADR 0027 §3). */
 export function lastParts(path: string): string {
-  return path
+  const parts = path
     .split(/[\\/]/)
     .filter((part) => part)
-    .slice(-2)
-    .join(" › ");
+    .slice(-2);
+  if (document.documentElement.dataset.platform === "ios" && parts.length === 2 && parts[0] === "Documents") {
+    parts[0] = "OurStick";
+  }
+  return parts.join(" › ");
 }
 
 /** "2 folders and 1 file": what a top level holds. */

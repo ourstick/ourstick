@@ -325,8 +325,14 @@ Small faults the sweep found and 0.3.1 leaves as they are:
 ## Later
 
 - **Our own relay** (ADR 0006), only if n0's public relays are not enough.
-- **Android:** after the first upload to Play, add Play's app signing key
-  fingerprint (Play Console, App integrity) beside the upload key's in
-  `apps/website/site/.well-known/assetlinks.json`, and deploy the site.
-  The upload key (`ourstick-upload.jks`, made 2026-11-06) is not in the
-  repo.
+- **Receiving in a browser (to decide, after the iPhone app):** not in v1
+  (CLAUDE.md). An ADR first. What it would cost: the page that decrypts
+  comes from ourstick.com on every visit, so the site and its host become
+  trusted with the key; a browser has no direct path, so everything goes
+  through n0's relays; whole folders, resume and reports back to the
+  sender are weak or missing, above all in Safari on an iPhone. Perhaps
+  only for small sticks, with the trust said plainly.
+- [x] **Android:** Play's app signing key is in
+  `apps/website/site/.well-known/assetlinks.json` beside the upload key's
+  (2026-11-28). The upload key (`ourstick-upload.jks`, made 2026-11-06) is
+  not in the repo.

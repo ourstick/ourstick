@@ -62,6 +62,22 @@ jobs:
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android30-clang"
           cargo clippy --workspace --all-targets --target aarch64-linux-android -- -D warnings
 
+  # And for an iPhone, with the iOS SDK of the runner's Xcode (ADR 0027
+  # step 7): the app is built and run on a Mac, this keeps its Rust honest.
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          components: clippy
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: clippy for iOS
+        run: cargo clippy -p ourstick-core -p ourstick-app --all-targets --target aarch64-apple-ios -- -D warnings
+
   # The crates vendored in third_party/ are as published on crates.io,
   # with only the changes their OURSTICK.patch shows.
   third-party:

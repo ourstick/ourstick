@@ -160,55 +160,7 @@ pub fn run() {
             }
         })
         .setup(|app| {
-            // A desktop's state, opened only once this start is the one
-            // that runs (a second start hands over and exits before it, and
-            // never opens nor migrates the database of the running one).
-            // Before the window can call a command: the event loop has not
-            // started yet.
-            #[cfg(desktop)]
-            match ourstick_core::device::data_dir()
-                .map_err(anyhow::Error::from)
-                .and_then(state::AppState::open)
-            {
-                Ok(state) => {
-                    app.manage(state);
-                }
-                Err(error) => {
-                    // Nothing can work without the data folder; say why and stop.
-                    eprintln!("OurStick cannot start: {error:#}");
-                    std::process::exit(1);
-                }
-            }
-            #[cfg(target_os = "ios")]
-            {
-                let data_dir = state::phone_data_dir(app.handle())?;
-                // Before the database is made: what an earlier install left
-                // in the keychain belongs to no stick (ADR 0027 §4).
-                let forgotten = ourstick_core::device::forget_keys_of_an_earlier_install(&data_dir)?;
-                if forgotten > 0 {
-                    tracing::info!(forgotten, "keys an earlier install left were deleted");
-                }
-                app.manage(state::AppState::open(data_dir)?);
-            }
-            // What the user chooses to send is read through Android (ADR
-            // 0029), once the window can call into it.
-            #[cfg(target_os = "android")]
-            {
-                let documents = std::sync::Arc::new(documents::DocumentFiles::default());
-                let data_dir = state::phone_data_dir(app.handle())?;
-                app.manage(state::AppState::open_with(data_dir, documents.clone())?);
-                match app.get_webview_window("main") {
-                    Some(window) => documents::start(&window, documents)?,
-                    None => tracing::warn!("no window: chosen files cannot be read"),
-                }
-                let handle = app.handle().clone();
-                let store = app.state::<state::AppState>().store.clone();
-                tauri::async_runtime::spawn_blocking(move || {
-                    if let Err(error) = phone::tidy_grants(&handle, store.as_ref()) {
-                        tracing::warn!(error = %format!("{error:#}"), "read grants were not tidied");
-                    }
-                });
-            }
+            state::open_at_start(app)?;
             tray::create(app.handle())?;
             #[cfg(target_os = "linux")]
             arrival::linux::serve(app.handle());

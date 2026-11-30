@@ -202,6 +202,22 @@ impl Reporter {
         }
     }
 
+    /// Sends at once, within `deadline`, what [`Reporter::pump`] has not
+    /// sent yet: the last word of a receive that ends (a phone's, which
+    /// does not follow the stick), whose pump stops with it.
+    pub async fn flush(&self, fetcher: &impl ReportTo, deadline: Duration) -> Result<(), NotSent> {
+        let due = self.latest().due(Instant::now(), Duration::ZERO);
+        let Some((version, seq, state)) = due else {
+            return Ok(());
+        };
+        tokio::time::timeout(deadline, self.send(fetcher, seq, state))
+            .await
+            .map_err(|_| NotSent::TimedOut)??;
+        let mut latest = self.latest();
+        latest.sent_version = latest.sent_version.max(version);
+        Ok(())
+    }
+
     /// The version reports are about until a round says another (a
     /// reporter made only to tell a pause or a forget).
     pub fn set_version(&self, seq: u64) {

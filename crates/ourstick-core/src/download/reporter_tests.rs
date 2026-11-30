@@ -316,3 +316,34 @@ async fn a_change_while_a_report_goes_still_goes_at_once() {
         ]
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_receive_that_ends_still_tells_its_last_word() {
+    let (reporter, _store) = reporter(None);
+    let owner = Owner::default();
+    let planned = DownloadEvent::Planned {
+        bytes: 100,
+        largest: 0,
+        files: 1,
+    };
+    reporter.on_event(&download(DownloadEvent::NewVersion { seq: 3 }), 0, 100);
+    reporter.on_event(&download(planned), 0, 100);
+    tokio::select! {
+        () = reporter.pump(&owner) => unreachable!(),
+        () = tokio::time::sleep(A_MOMENT) => {}
+    }
+    // A phone's receive ends at once when done: its pump stops with it.
+    reporter.on_event(&ReceiveEvent::UpToDate { seq: 3 }, 100, 100);
+    reporter.flush(&owner, A_MOMENT).await.unwrap();
+    let states: Vec<ReportState> = owner.told(&ticket()).iter().map(|r| r.state).collect();
+    assert_eq!(
+        states,
+        [
+            ReportState::Downloading { percent: 0 },
+            ReportState::UpToDate
+        ]
+    );
+    // Nothing more to tell: a second flush sends nothing.
+    reporter.flush(&owner, A_MOMENT).await.unwrap();
+    assert_eq!(owner.told(&ticket()).len(), 2);
+}

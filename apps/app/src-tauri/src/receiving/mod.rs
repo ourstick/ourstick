@@ -250,19 +250,10 @@ async fn run(
         () = awake => Ok(()),
         () = reporting => Ok(()),
     };
-    if let Err(error) = received {
-        stopped(app, stick_id, stopped_words(&error));
-        // Stopped until the user acts: the owner hears it waits, rather
-        // than seeing the last percent for months.
-        if let Some(reporter) = &reporter {
-            let waiting = ourstick_core::report::ReportState::Waiting(
-                ourstick_core::report::WaitReason::Other,
-            );
-            let _ = reporter
-                .send_now(&fetcher, waiting, ourstick_core::download::REPORT_DEADLINE)
-                .await;
-        }
+    if let Err(error) = &received {
+        stopped(app, stick_id, stopped_words(error));
     }
+    reports::last_report(reporter.as_deref(), &fetcher, received.is_err()).await;
     // Its store stays: the next receive goes on where this one was.
     if let Err(error) = fetcher.shutdown(true).await {
         tracing::warn!(%error, "a received stick's blobs were not closed cleanly");

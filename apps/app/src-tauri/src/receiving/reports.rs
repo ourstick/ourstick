@@ -6,10 +6,11 @@ use std::time::Duration;
 
 use ourstick_core::clock::SystemClock;
 use ourstick_core::device::random_key;
-use ourstick_core::download::Reporter;
+use ourstick_core::download::{Reporter, REPORT_DEADLINE};
 use ourstick_core::received::{reader_key, reader_key_if_any};
-use ourstick_core::report::ReportState;
+use ourstick_core::report::{ReportState, WaitReason};
 use ourstick_core::transport::iroh::{IrohConfig, IrohReportSender, Network};
+use ourstick_core::transport::Fetcher;
 use ourstick_core::{StickId, Ticket};
 use tauri::{AppHandle, Manager};
 
@@ -44,6 +45,30 @@ pub(super) async fn reporter_for(
             tracing::warn!(%why, "a received stick reports nothing to its owner");
             None
         }
+    }
+}
+
+/// A receive's last report, as it ends. Stopped until the user acts: the
+/// owner hears it waits, rather than seeing the last percent for months.
+/// Ended well (a phone's receive, which does not follow the stick): what
+/// the pump had not sent yet, such as "has all of it", which would
+/// otherwise never go.
+pub(super) async fn last_report(
+    reporter: Option<&Reporter>,
+    fetcher: &impl Fetcher,
+    stopped: bool,
+) {
+    let Some(reporter) = reporter else {
+        return;
+    };
+    let sent = if stopped {
+        let waiting = ReportState::Waiting(WaitReason::Other);
+        reporter.send_now(fetcher, waiting, REPORT_DEADLINE).await
+    } else {
+        reporter.flush(fetcher, REPORT_DEADLINE).await
+    };
+    if let Err(error) = sent {
+        tracing::debug!(%error, "a receive's last report did not reach the owner");
     }
 }
 

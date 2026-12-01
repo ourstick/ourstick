@@ -4,6 +4,17 @@ What comes next, what is left to try by hand, and what waits on others.
 The reasons behind the design are in `docs/decisions/`; the limits of the
 code in `docs/protocol.md` ("Known limits") and `docs/gui-spec.md`.
 
+## 0.3.3 (Android first)
+
+- [x] **A phone tells its sender when it is done:** its receive ends once
+      the files are in, and the last report went with it, so the sender saw
+      "is downloading: 0%" for good.
+- [x] **"A phone" in the sender's line** (ADR 0027, decision 10, amended).
+- [x] **The start-at-login notice shows once**, read or not (ADR 0024,
+      Amendment 4).
+- [ ] **Play:** the .aab (versionCode 3003) on closed testing.
+- [ ] **Computers:** installers and `version.json`, when Giorgos says.
+
 ## 0.3.2 (Windows only)
 
 - [x] **Signed for Windows:** the installer, its uninstaller and the app,

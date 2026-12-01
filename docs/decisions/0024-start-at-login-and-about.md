@@ -249,3 +249,11 @@ title bar (and GNOME's top bar, since on Wayland the work area is the
 whole screen): on a smaller screen its page scrolls instead of hiding its
 buttons. Its checks, their notes and "Senders see you as" are one
 left-aligned column.
+
+## Amendment 4: the notice is told when it shows (accepted, 2026-12-01)
+
+Rule 2's notice counted as told only when its OK was pressed. On a
+Windows 10 laptop that never had it pressed, the window opened at every
+login, since rule 3 shows it while the notice is due. Now
+`start_at_login_told` is set as soon as the notice shows; OK only hides
+it. The notice shows once, read or not, and later logins open no window.

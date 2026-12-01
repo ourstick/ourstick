@@ -144,6 +144,9 @@
     .then((login) => {
       loginOn = login.on;
       loginNotice = login.on && !login.told;
+      // Told once it shows, read or not: an unread notice must not open
+      // the window at every login (ADR 0024, Amendment 4).
+      if (loginNotice) startAtLoginTold().catch(() => {});
     })
     .catch(() => {});
 
@@ -153,7 +156,6 @@
 
   function loginNoticeRead() {
     loginNotice = false;
-    startAtLoginTold().catch(() => {});
   }
 
   onMount(() => {

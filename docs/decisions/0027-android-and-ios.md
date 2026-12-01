@@ -225,6 +225,10 @@ What the systems allow (official documentation, checked 2026-10-26):
     `ComputerKind::this()` already does, so every sender's app shipped
     today reads it. "A phone" in the sender's line needs a new report
     version and is not part of this ADR.
+    *Amendment (2026-12-01):* no new version is needed. Every computer the
+    app runs on sends `MacOs`, `Windows` or `Linux`, so only a phone sends
+    `Other`, and the sender's line says "A phone" for it. A sender's app
+    from before this change still says "A computer".
 11. **Shipping.**
     - Package and bundle id `com.ourstick.OurStick`, the desktop's, on
       both: permanent once uploaded (approved).

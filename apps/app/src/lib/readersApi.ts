@@ -32,8 +32,10 @@ export function receiverName(): Promise<{ kind: ReaderLine["kind"]; name: string
   return invoke("receiver_name");
 }
 
-/** A computer's kind as the windows say it. */
-export const KINDS = { macos: "Mac", windows: "Windows PC", linux: "Linux PC", other: "computer" };
+/** A receiver's kind as the windows say it. Only a phone (Android or
+ * iPhone) sends "other": every computer the app runs on says its own
+ * (ADR 0027, decision 10). */
+export const KINDS = { macos: "Mac", windows: "Windows PC", linux: "Linux PC", other: "phone" };
 
 /** Sets the name senders see; empty clears it. */
 export function setReceiverName(name: string): Promise<void> {

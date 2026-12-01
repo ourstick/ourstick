@@ -10,8 +10,8 @@
   let failure = $state<string | null>(null);
 
   let kind = $state("computer");
-  // A phone says no kind: its reports carry none of a phone's ("other"),
-  // so a sender's line would call it a computer (ADR 0029).
+  // A phone says no kind: its reports carry "other", which a sender's app
+  // calls a phone, and one from before 2026-12-01 a computer (ADR 0027).
   const phone = onPhone();
 
   onMount(async () => {

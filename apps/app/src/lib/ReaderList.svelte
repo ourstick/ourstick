@@ -131,7 +131,7 @@
       <button onclick={() => remove(null)}>Clear this list</button>
     </p>
     <!-- Its own word, never a proof (ADR 0015, rule 3). -->
-    <p class="muted">Each computer reports its own progress.</p>
+    <p class="muted">Each computer or phone reports its own progress.</p>
   {:else if nobodyNow}
     <p class="muted">Nobody has opened the link yet.</p>
   {/if}

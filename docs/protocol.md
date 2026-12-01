@@ -610,7 +610,7 @@ stick, never per device: two owners cannot match their readers.
 | `seq`      | u64                 | The version (record `seq`) it is about                         |
 | `state`    | enum                | `Downloading { percent: u8 }` (0–99), `UpToDate`, `Waiting(reason)` with `SenderAway`, `NoRoom`, `FolderMissing` or `Other`, `Paused`, `Forgotten` |
 | `everything` | bool              | It gets the whole stick (nothing left out)                     |
-| `kind`     | enum                | `MacOs`, `Windows`, `Linux`, `Other`                           |
+| `kind`     | enum                | `MacOs`, `Windows`, `Linux`, `Other` (a phone: Android or iPhone) |
 | `name`     | option<string>      | Only one the receiver typed: 1–40 characters, not blank, none Cc, Cf, Zl or Zp |
 
 No bytes, file counts or paths: the percent is of what the reader gets,

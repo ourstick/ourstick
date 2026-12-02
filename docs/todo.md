@@ -337,12 +337,48 @@ Small faults the sweep found and 0.3.1 leaves as they are:
 
 - **Our own relay** (ADR 0006), only if n0's public relays are not enough.
 - **Receiving in a browser (to decide, after the iPhone app):** not in v1
-  (CLAUDE.md). An ADR first. What it would cost: the page that decrypts
-  comes from ourstick.com on every visit, so the site and its host become
-  trusted with the key; a browser has no direct path, so everything goes
-  through n0's relays; whole folders, resume and reports back to the
-  sender are weak or missing, above all in Safari on an iPhone. Perhaps
-  only for small sticks, with the trust said plainly.
+  (CLAUDE.md). An ADR first. Notes from 2026-12-02, nothing built:
+  - *How:* iroh 1.2 builds for browsers (WebAssembly) and speaks the same
+    ALPNs, so a page at `ourstick.com/s/` could fetch the record and blobs
+    from a 0.3.x sender unchanged. iroh-blobs has only its memory store
+    there. Reusable as they are (no disk, no SQLite): ticket, cipher,
+    record, report, stick_id, untrusted (~1 600 lines); the download and
+    transport code (~10 400 lines) is tied to the disk store, so a small
+    new receiver.
+  - *Relay:* a browser has no direct path in iroh ("all connections from
+    browsers … via a relay server"), and n0 says its public relays are
+    for "development and hobby use only", rate-limited. Relay-only means
+    our own relay (Hetzner) or a paid one: our own infrastructure, which
+    CLAUDE.md rules out today.
+  - *Direct (P2P) instead:* WebRTC is the one way a browser opens a direct
+    path, Safari included. The "hello" (offer, answer, candidates) goes
+    over the existing iroh connection through the relay (a few KB), then
+    the files go direct; the relay only for the cases where no direct path
+    opens (often quoted 15–25%, vendor figures). Needs a STUN server (a
+    public one sees the receiver's address; our own is near zero load).
+    Costs: WebRTC in the sender's app (desktop and Android; crates
+    `webrtc` or `str0m`, a large network-facing dependency to approve);
+    iroh's custom transports are `unstable-custom-transports` in 1.2; the
+    one bridge crate, `iroh-webrtc-transport`, is a third party's
+    0.1.0-alpha ("experimental", for iroh 0.98), so we would write our
+    own. About twice the work of relay-only. Senders on 0.3.x would serve
+    browsers only through the relay.
+  - *Browsers:* Chrome/Edge on a computer can write into a chosen folder
+    (File System Access: folders, big files, resume); Firefox and Safari
+    a file or a zip at a time, no resume; the iPhone the weakest. The tab
+    must stay open; no following the stick.
+  - *Trust:* the link page already runs our script with the whole link in
+    its address, but today it is tiny and its CSP forbids any connection.
+    A receiving page needs `connect-src` to the relay and a large Wasm
+    module: a looser net, said plainly.
+  - *Ruled out:* Android Instant Apps (ended December 2025); a server that
+    holds files. Later perhaps an iPhone App Clip.
+  - *Suggested path:* stage 1 relay-only with a size cap (a few photos),
+    stage 2 the direct WebRTC path that lifts the cap. First a spike:
+    1–2 days for the list and one file through the relay, 2–3 days for a
+    WebRTC path between a browser and a test sender (home and phone
+    hotspot), then the ADR with real numbers. Needs
+    `rustup target add wasm32-unknown-unknown`.
 - [x] **Android:** Play's app signing key is in
   `apps/website/site/.well-known/assetlinks.json` beside the upload key's
   (2026-11-28). The upload key (`ourstick-upload.jks`, made 2026-11-06) is

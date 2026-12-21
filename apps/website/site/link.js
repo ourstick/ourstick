@@ -14,7 +14,7 @@
     return;
   }
   // This computer's download first (downloads.js), the others under one
-  // link: "Mac or Linux".
+  // link: "Mac, Windows or Android".
   var list = document.querySelector(".downloads");
   var mine = list && list.querySelector(".download.mine");
   if (mine) {
@@ -23,7 +23,9 @@
     });
     var more = document.createElement("details");
     var summary = document.createElement("summary");
-    summary.textContent = others.map(function (item) { return item.dataset.name; }).join(" or ");
+    var names = others.map(function (item) { return item.dataset.name; });
+    summary.textContent = names.length > 1
+      ? names.slice(0, -1).join(", ") + " or " + names[names.length - 1] : names.join("");
     more.appendChild(summary);
     var inside = document.createElement("div");
     inside.className = "downloads";

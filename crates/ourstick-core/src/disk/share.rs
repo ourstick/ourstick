@@ -269,7 +269,7 @@ impl DiskShare {
             return None;
         }
         let expected = best.expected_per_unit()? * units as f64;
-        (expected > 0.0).then(|| seconds / expected)
+        (expected > 0.0).then_some(seconds / expected)
     }
 
     /// Learns a window's speed, unless it came from memory.
